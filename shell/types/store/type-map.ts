@@ -70,6 +70,11 @@ export interface TypeMapProduct {
   ifNotHaveType?: string | RegExp;
 
   /**
+   * Only load the product if at least one of its side nav pages is visible
+   */
+  ifHaveChildren?: boolean;
+
+  /**
    * The vuex store that this product should use by default i.e. 'management'
    */
   inStore?: string;

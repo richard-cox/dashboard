@@ -396,6 +396,7 @@ export abstract class BasePluginProduct {
       applyIfDefined(this.product?.enable?.ifHaveGroup, () => typeMapProduct.ifHaveGroup = this.product?.enable?.ifHaveGroup); // eslint-disable-line no-return-assign
       applyIfDefined(this.product?.enable?.ifHaveType, () => typeMapProduct.ifHaveType = this.product?.enable?.ifHaveType); // eslint-disable-line no-return-assign
       applyIfDefined(this.product?.enable?.ifNotHaveType, () => typeMapProduct.ifNotHaveType = this.product?.enable?.ifNotHaveType); // eslint-disable-line no-return-assign
+      applyIfDefined(this.product?.enable?.ifHaveChildren, () => typeMapProduct.ifHaveChildren = this.product?.enable?.ifHaveChildren); // eslint-disable-line no-return-assign
 
       applyIfDefined(this.product?.resources?.hideSystemResources, () => typeMapProduct.hideSystemResources = this.product?.resources?.hideSystemResources); // eslint-disable-line no-return-assign
       typeMapProduct.inStore = this.product.resources?.store ?? 'management';

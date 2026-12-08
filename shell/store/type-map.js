@@ -38,6 +38,7 @@
 //   ifNotHaveType,           -- Hide this product if the given type exists in the store [inStore] (opposite of ifHaveType)
 //   ifHaveVerb,              -- In combination with ifHaveType, show it only if every matching type also has this collection or resource method
 //   ifGetter,                -- Show this product only if the given root getter is truthy
+//   ifHaveChildren,          -- Show this product only if at least one of its basic types (side nav pages) is visible
 //   inStore,                 -- Which store to look at for if* above and the left-nav, defaults to "cluster"
 //   rootProduct,             -- Optional root (parent) product - if set, used to optimize navigation when product changes stays within root product
 //   inExplorer,              -- Determines if the product is to be scoped to the explorer
@@ -1551,6 +1552,10 @@ export const getters = {
       }
 
       if ( p.ifHaveGroup && !knownGroups[module].find((t) => t.match(stringToRegex(p.ifHaveGroup)) ) ) {
+        return false;
+      }
+
+      if ( p.ifHaveChildren && !Object.keys(getters.allTypes(p.name, [TYPE_MODES.BASIC])[TYPE_MODES.BASIC] || {}).length ) {
         return false;
       }
 

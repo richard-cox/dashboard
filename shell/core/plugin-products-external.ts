@@ -299,6 +299,12 @@ type _ProductMetadata = LabelOrLabelKey & {
      * Hide the product if the type is present (opposite of ifHaveType)
      */
     ifNotHaveType?: string | RegExp;
+
+    /**
+     * Only load the product if at least one of its side menu pages is visible, e.g. when every page
+     * is gated by `enable.ifCan` and the user can't use any of them
+     */
+    ifHaveChildren?: boolean;
   }
 
   /** Control what appears in the UI's main application header */
