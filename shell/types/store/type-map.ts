@@ -241,6 +241,18 @@ export interface TypeMapConfigureType {
 }
 
 /**
+ * A resource type and the verbs (GET, POST, PUT, PATCH, DELETE) to look for in its schema
+ */
+export interface TypeMapIfCan {
+  /** Resource type, e.g. `management.cattle.io.setting` */
+  type: string;
+  /** The type passes if its schema allows any of these verbs */
+  verbs: string[];
+  /** Store to find the type's schema in. Defaults to the product's store */
+  store?: string;
+}
+
+/**
  * Used by type-map virtualType
  */
 export interface TypeMapVirtualType {
@@ -252,6 +264,8 @@ export interface TypeMapVirtualType {
   ifHaveType?: string;
   /** Used in conjunction with "ifHaveType", display only if resource type allows this verb (GET, POST, PUT, DELETE) */
   ifHaveVerb?: string;
+  /** Display only if the user can use at least one of these types with at least one of its verbs */
+  ifCan?: TypeMapIfCan[];
   /** Display label for the custom page */
   label?: string;
   /** Translation key for the label */

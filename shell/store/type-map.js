@@ -36,7 +36,8 @@
 //   ifHaveGroup,             -- Show this product only if the given group exists in the store [inStore]
 //   ifHaveType,              -- Show this product only if the given type exists in the store [inStore], This can also be specified as an object { type: TYPE, store: 'management' } if the type isn't in the current [inStore]
 //   ifNotHaveType,           -- Hide this product if the given type exists in the store [inStore] (opposite of ifHaveType)
-//   ifHaveVerb,              -- In combination with ifHaveTYpe, show it only if the type also has this collectionMethod
+//   ifHaveVerb,              -- In combination with ifHaveType, show it only if every matching type also has this collection or resource method
+//   ifGetter,                -- Show this product only if the given root getter is truthy
 //   inStore,                 -- Which store to look at for if* above and the left-nav, defaults to "cluster"
 //   rootProduct,             -- Optional root (parent) product - if set, used to optimize navigation when product changes stays within root product
 //   inExplorer,              -- Determines if the product is to be scoped to the explorer
@@ -56,6 +57,14 @@
 //                            -- `navResources` is an optional array of resource types. The nav item stays
 //                               highlighted while on a route for one of those resources. For example, some
 //                               create/edit pages of a type have no nav entry of their own.
+//                            -- Conditions, all must pass for the item to show:
+//                               ifHave            -- the given IF_HAVE capability is available
+//                               ifHaveType        -- the type (or array of types, all required) exists in the store. A type can be { type: TYPE, store: 'management' }
+//                               ifHaveVerb        -- in combination with ifHaveType, every type also has this collection or resource method
+//                               ifCan             -- array of { type, verbs, store? }. At least one type exists with at least one of its verbs
+//                               ifHaveSubTypes    -- at least one of the given types exists
+//                               ifRancherCluster  -- equals the root isRancher getter
+//                               ifFeature         -- the feature flag is on (prefix with ! for off)
 //
 // spoofedType(obj)           Create a fake type that can be treated like a normal type
 //
@@ -1129,6 +1138,10 @@ export const getters = {
             }
           }
 
+          if ( item.ifCan && !ifCan(rootGetters, module, item.ifCan) ) {
+            continue;
+          }
+
           if ( item.ifHaveSubTypes ) {
             const hasSome = (item.ifHaveSubTypes || []).some((type) => {
               return !!findBy(schemas, 'id', normalizeType(type));
@@ -2138,6 +2151,18 @@ function ifHaveVerb(rootGetters, module, verb, haveIds) {
   }
 
   return true;
+}
+
+function ifCan(rootGetters, module, entries) {
+  return entries.some(({ type, verbs, store }) => {
+    const inStore = store || module;
+
+    if ( !rootGetters[`${ inStore }/schemaFor`](type) ) {
+      return false;
+    }
+
+    return verbs.some((verb) => ifHaveVerb(rootGetters, inStore, verb, [type]));
+  });
 }
 
 // Look at the namespace filters to determine if a project is selected

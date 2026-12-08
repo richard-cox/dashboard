@@ -5,6 +5,7 @@ import { NAME as CLUSTER_MAN_PROD_NAME } from '@shell/config/product/manager.js'
 import { NAME as SETTINGS_PROD_NAME } from '@shell/config/product/settings.js';
 import { NAME as AUTH_PROD_NAME } from '@shell/config/product/auth.js';
 import { RouteComponent } from 'vue-router';
+import { TypeMapIfCan } from '@shell/types/store/type-map';
 
 type Async<T> = () => Promise<T>;
 
@@ -64,6 +65,8 @@ export type ProductChildCustomPage = LabelOrLabelKey & {
     ifHaveType?: string;
     /** Used in conjunction with "ifHaveType", display only if resource type allows this verb (GET, POST, PUT, DELETE) */
     ifHaveVerb?: string;
+    /** Display only if the user can use at least one of these types with at least one of its verbs, e.g. `[{ type: 'secret', verbs: ['POST', 'PUT'] }]` */
+    ifCan?: TypeMapIfCan[];
   };
 
   /** Control how the child displays in the side menu  */
@@ -201,6 +204,8 @@ type ProductChildGroupOverviewPageEnable = {
   ifHaveType?: string;
   /** Used in conjunction with "ifHaveType", display only if resource type allows this verb (GET, POST, PUT, DELETE) */
   ifHaveVerb?: string;
+  /** Display only if the user can use at least one of these types with at least one of its verbs, e.g. `[{ type: 'secret', verbs: ['POST', 'PUT'] }]` */
+  ifCan?: TypeMapIfCan[];
 };
 
 /**

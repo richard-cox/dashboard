@@ -551,6 +551,7 @@ export abstract class BasePluginProduct {
         applyIfDefined(itemGroup.enableOverviewPage?.ifFeature, () => virtualTypeConfig.ifFeature = itemGroup.enableOverviewPage?.ifFeature); // eslint-disable-line no-return-assign
         applyIfDefined(itemGroup.enableOverviewPage?.ifHaveType, () => virtualTypeConfig.ifHaveType = itemGroup.enableOverviewPage?.ifHaveType); // eslint-disable-line no-return-assign
         applyIfDefined(itemGroup.enableOverviewPage?.ifHaveVerb, () => virtualTypeConfig.ifHaveVerb = itemGroup.enableOverviewPage?.ifHaveVerb); // eslint-disable-line no-return-assign
+        applyIfDefined(itemGroup.enableOverviewPage?.ifCan, () => virtualTypeConfig.ifCan = itemGroup.enableOverviewPage?.ifCan); // eslint-disable-line no-return-assign
       }
 
       if (isProductChildWithComponent(item)) {
@@ -561,6 +562,7 @@ export abstract class BasePluginProduct {
         applyIfDefined(itemCustomPage.enable?.ifFeature, () => virtualTypeConfig.ifFeature = itemCustomPage.enable?.ifFeature); // eslint-disable-line no-return-assign
         applyIfDefined(itemCustomPage.enable?.ifHaveType, () => virtualTypeConfig.ifHaveType = itemCustomPage.enable?.ifHaveType); // eslint-disable-line no-return-assign
         applyIfDefined(itemCustomPage.enable?.ifHaveVerb, () => virtualTypeConfig.ifHaveVerb = itemCustomPage.enable?.ifHaveVerb); // eslint-disable-line no-return-assign
+        applyIfDefined(itemCustomPage.enable?.ifCan, () => virtualTypeConfig.ifCan = itemCustomPage.enable?.ifCan); // eslint-disable-line no-return-assign
 
         applyIfDefined(itemCustomPage.resource?.namespaced, () => virtualTypeConfig.namespaced = itemCustomPage.resource?.namespaced); // eslint-disable-line no-return-assign
       }

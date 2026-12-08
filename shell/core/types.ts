@@ -3,7 +3,7 @@ import type { ExtensionManager } from '@shell/types/extension-manager';
 import { PaginationSettingsStores } from '@shell/types/resources/settings';
 import { IExtensionProducts } from '@shell/core/plugin-products-external';
 import { RouteRecordRawWithParams } from '@shell/core/plugin-types';
-import { TypeMapProduct } from '@shell/types/store/type-map';
+import { TypeMapIfCan, TypeMapProduct } from '@shell/types/store/type-map';
 
 // Cluster Provisioning types
 export * from './types-provisioning';
@@ -443,14 +443,29 @@ export interface ConfigureTypeOptions {
 
 export interface ConfigureVirtualTypeOptions extends ConfigureTypeOptions {
   /**
-   * Only load the product if the type is present
+   * Only show the page if the condition is met. One of the `IF_HAVE` values in shell/store/type-map
    */
   ifHave?: string;
 
   /**
-   * Only load the product if the type is present
+   * Only show the page if the type is present
    */
   ifHaveType?: string | RegExp | Object;
+
+  /**
+   * Used in conjunction with "ifHaveType", only show the page if the type allows this verb (GET, POST, PUT, DELETE)
+   */
+  ifHaveVerb?: string;
+
+  /**
+   * Only show the page if the user can use at least one of these types with at least one of its verbs
+   */
+  ifCan?: TypeMapIfCan[];
+
+  /**
+   * Only show the page if the feature is on (relates to shell/store/features)
+   */
+  ifFeature?: string;
 
   /**
    * The label that this type should display
