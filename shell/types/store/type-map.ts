@@ -70,7 +70,8 @@ export interface TypeMapProduct {
   ifNotHaveType?: string | RegExp;
 
   /**
-   * Only load the product if at least one of its side nav pages is visible
+   * Only show the product in the top level menu if at least one of its side nav pages is visible, and link to the first of them.
+   * Worked out when schemas or the product's pages change, so a change in permissions that only changes a type's verbs shows after a refresh
    */
   ifHaveChildren?: boolean;
 

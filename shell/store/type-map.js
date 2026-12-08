@@ -11,6 +11,7 @@
 // groupWeightFor(group, forBasic) Get the weight value for a particular group
 // headersFor(schema)         Returns the column definitions for a type to give to SortableTable
 // activeProducts()           Returns the list of products that are installed and should be shown
+// firstPageRoute(product)    Returns the route of the first page in the product's side nav (expensive, not for computed properties)
 //
 // 2) Detecting and using custom list/detail/edit/header components
 //
@@ -38,7 +39,7 @@
 //   ifNotHaveType,           -- Hide this product if the given type exists in the store [inStore] (opposite of ifHaveType)
 //   ifHaveVerb,              -- In combination with ifHaveType, show it only if every matching type also has this collection or resource method
 //   ifGetter,                -- Show this product only if the given root getter is truthy
-//   ifHaveChildren,          -- Show this product only if at least one of its basic types (side nav pages) is visible
+//   ifHaveChildren,          -- Only show this product in the top level menu if at least one of its basic types (side nav pages) is visible, and link to the first of them
 //   inStore,                 -- Which store to look at for if* above and the left-nav, defaults to "cluster"
 //   rootProduct,             -- Optional root (parent) product - if set, used to optimize navigation when product changes stays within root product
 //   inExplorer,              -- Determines if the product is to be scoped to the explorer
@@ -1555,10 +1556,6 @@ export const getters = {
         return false;
       }
 
-      if ( p.ifHaveChildren && !Object.keys(getters.allTypes(p.name, [TYPE_MODES.BASIC])[TYPE_MODES.BASIC] || {}).length ) {
-        return false;
-      }
-
       return true;
     });
   },
@@ -1570,6 +1567,26 @@ export const getters = {
       }
 
       return false;
+    };
+  },
+
+  // Expensive (allTypes + getTree): call from methods or on navigation, never from a computed property or getter
+  firstPageRoute(state, getters, rootState, rootGetters) {
+    return (product) => {
+      const types = getters.allTypes(product, [TYPE_MODES.BASIC])[TYPE_MODES.BASIC] || {};
+      let entries = getters.getTree(product, TYPE_MODES.BASIC, types, rootGetters['clusterId'], '');
+
+      while ( entries.length ) {
+        const first = entries[0];
+
+        if ( first.route ) {
+          return first.route;
+        }
+
+        entries = first.children || [];
+      }
+
+      return undefined;
     };
   },
 

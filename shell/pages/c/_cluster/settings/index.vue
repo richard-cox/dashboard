@@ -9,6 +9,12 @@ export default {
     return h('div');
   },
   beforeCreate() {
+    const firstPage = this.$store.getters['type-map/firstPageRoute'](SETTINGS);
+
+    if ( firstPage ) {
+      return this.$router.replace({ ...firstPage, hash: this.$route.hash });
+    }
+
     const hasSettings = !!this.$store.getters[`management/schemaFor`](MANAGEMENT.SETTING);
 
     return this.$router.replace({

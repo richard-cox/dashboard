@@ -301,8 +301,12 @@ type _ProductMetadata = LabelOrLabelKey & {
     ifNotHaveType?: string | RegExp;
 
     /**
-     * Only load the product if at least one of its side menu pages is visible, e.g. when every page
-     * is gated by `enable.ifCan` and the user can't use any of them
+     * Only show the product in the top level menu if at least one of its side menu pages is visible
+     * (e.g. hide it when every page is gated by `enable.ifCan` and the user can't use any of them),
+     * and link to the first visible page.
+     *
+     * Worked out when schemas or the product's pages change, so a change in permissions that only
+     * changes a type's verbs shows after a refresh
      */
     ifHaveChildren?: boolean;
   }

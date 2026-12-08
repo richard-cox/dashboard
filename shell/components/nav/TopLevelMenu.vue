@@ -4,7 +4,7 @@ import ClusterIconMenu from '@shell/components/ClusterIconMenu';
 import ClusterSwitcher from '@shell/components/nav/ClusterSwitcher';
 import IconOrSvg from '../IconOrSvg';
 import { mapGetters } from 'vuex';
-import { CAPI, COUNT, MANAGEMENT } from '@shell/config/types';
+import { CAPI, COUNT, MANAGEMENT, SCHEMA } from '@shell/config/types';
 import { clusterFilterSignature, isLocalClusterHidden } from '@shell/utils/cluster';
 import { PINNED_CLUSTERS, RECENT_CLUSTERS } from '@shell/store/prefs';
 import { BLANK_CLUSTER } from '@shell/store/store-types';
@@ -103,6 +103,9 @@ export default {
       debouncedResetOthers:        debounce(() => this.resetOthersList(), SEARCH_DEBOUNCE),
       provClusters,
       mgmtClusters,
+      // First page route of each `ifHaveChildren` product, by name. See `updateFirstPages`
+      firstPages:                  {},
+      debouncedUpdateFirstPages:   debounce(() => this.updateFirstPages(), 500),
     };
   },
 
@@ -311,9 +314,11 @@ export default {
       const cluster = this.clusterId || this.$store.getters['defaultClusterId'];
 
       // TODO plugin routes
-      const entries = this.$store.getters['type-map/activeProducts']?.map((p) => {
+      const entries = this.$store.getters['type-map/activeProducts']?.filter((p) => !p.ifHaveChildren || this.firstPages[p.name]).map((p) => {
+        const firstPage = p.ifHaveChildren && this.firstPages[p.name];
+
         // Try product-specific index first
-        const to = p.to || {
+        const to = firstPage ? { ...firstPage, params: { ...firstPage.params, cluster } } : p.to || {
           name:   `c-cluster-${ p.name }`,
           params: { cluster }
         };
@@ -354,6 +359,21 @@ export default {
       });
 
       return sortBy(entries, ['weight']);
+    },
+
+    /**
+     * A cheap key for what the `ifHaveChildren` products' first pages depend on: the schema ids in their stores
+     * and the pages registered for them. Building the trees here would make counts and labels dependencies too
+     */
+    firstPagesInputs() {
+      const products = (this.$store.getters['type-map/activeProducts'] || []).filter((p) => p.ifHaveChildren);
+      const basicTypes = this.$store.state['type-map'].basicTypes;
+      const stores = [...new Set(products.map((p) => p.inStore))];
+
+      return [
+        ...products.map((p) => `${ p.name }:${ Object.keys(basicTypes[p.name] || {}).sort().join(',') }`),
+        ...stores.map((store) => this.$store.getters[`${ store }/all`](SCHEMA).map((s) => s.id).sort().join(','))
+      ].join('|');
     },
 
     canEditSettings() {
@@ -489,6 +509,12 @@ export default {
     aboutText: 'measureVersionClipping',
     shown:     'measureVersionClipping',
 
+    firstPagesInputs(neu, old) {
+      if ( neu !== old ) {
+        this.debouncedUpdateFirstPages();
+      }
+    },
+
     // Before SSP world all of these changes were kicked off given Vue change detection to properties in a computed method.
     // Changes could come from two scenarios
     // 1. Changes made by the user (pin / search). Could be tens per second
@@ -577,6 +603,10 @@ export default {
 
   },
 
+  created() {
+    this.updateFirstPages();
+  },
+
   mounted() {
     this.measureVersionClipping();
     document.addEventListener('keyup', this.handler);
@@ -595,9 +625,28 @@ export default {
     this.debouncedHelperUpdateQuick.cancel();
     this.debouncedHelperUpdateSearch.cancel();
     this.debouncedResetOthers.cancel();
+    this.debouncedUpdateFirstPages.cancel();
   },
 
   methods: {
+    /**
+     * Find the first side nav page of each `ifHaveChildren` product (none: the product isn't shown).
+     *
+     * Building the trees is expensive and reads counts, so like the side nav this runs from a method,
+     * only when `firstPagesInputs` changes, rather than from a computed property
+     */
+    updateFirstPages() {
+      const firstPages = {};
+
+      for ( const p of (this.$store.getters['type-map/activeProducts'] || []) ) {
+        if ( p.ifHaveChildren ) {
+          firstPages[p.name] = this.$store.getters['type-map/firstPageRoute'](p.name);
+        }
+      }
+
+      this.firstPages = firstPages;
+    },
+
     measureVersionClipping() {
       this.$nextTick(() => {
         const el = this.$refs.versionLink?.$el;
