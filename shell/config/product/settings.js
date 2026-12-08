@@ -28,10 +28,13 @@ export function init(store) {
     category:            'configuration',
     weight:              100,
     extendable:          true,
+    ifHaveChildren:      true,
   });
 
+  // Users who can only read settings and features don't need these pages
   virtualType({
     ifHaveType: MANAGEMENT.SETTING,
+    ifHaveVerb: 'PUT',
     labelKey:   'advancedSettings.label',
     name:       'settings',
     namespaced: false,
@@ -48,6 +51,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: MANAGEMENT.FEATURE,
+    ifHaveVerb: 'PUT',
     labelKey:   'featureFlags.label',
     name:       'features',
     namespaced: false,
@@ -64,6 +68,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: MANAGEMENT.SETTING,
+    ifHaveVerb: 'PUT',
     labelKey:   'banner.settingName',
     name:       'banners',
     namespaced: false,
@@ -74,6 +79,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: MANAGEMENT.SETTING,
+    ifHaveVerb: 'PUT',
     labelKey:   'branding.label',
     name:       'brand',
     namespaced: false,
@@ -84,6 +90,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: MANAGEMENT.SETTING,
+    ifHaveVerb: 'PUT',
     labelKey:   'performance.settingName',
     name:       'performance',
     namespaced: false,
@@ -94,6 +101,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: MANAGEMENT.SETTING,
+    ifHaveVerb: 'PUT',
     labelKey:   'customLinks.label',
     name:       'links',
     namespaced: false,
@@ -104,6 +112,7 @@ export function init(store) {
 
   virtualType({
     ifHaveType: FLEET.GIT_REPO,
+    ifCan:      [{ type: MANAGEMENT.SETTING, verbs: ['PUT'] }],
     labelKey:   'fleet.settings.label',
     name:       'fleet-settings',
     namespaced: false,

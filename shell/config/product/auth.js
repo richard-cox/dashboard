@@ -12,6 +12,8 @@ export const NAME = 'auth';
 
 const USERS_VIRTUAL_TYPE = 'users';
 const ROLES_VIRTUAL_TYPE = 'roles';
+const OIDC_CLIENTS_VIRTUAL_TYPE = 'oidc-clients';
+const CAN_EDIT = ['POST', 'PUT'];
 
 export function init(store) {
   const {
@@ -26,24 +28,17 @@ export function init(store) {
     virtualType,
   } = DSL(store, NAME);
 
+  // Users who can only read users and auth configs don't need these pages, so each page needs permission to change what it shows
   product({
     ifHaveType:          new RegExp(`${ MANAGEMENT.USER }|${ MANAGEMENT.AUTH_CONFIG }`, 'i'),
-    ifHaveVerb:          'GET',
     ifFeature:           MULTI_CLUSTER,
+    ifHaveChildren:      true,
     inStore:             'management',
     icon:                'user',
     removable:           false,
     showClusterSwitcher: false,
     category:            'configuration',
     extendable:          true,
-    to:                  {
-      name:   'c-cluster-product-resource',
-      params: {
-        cluster:  BLANK_CLUSTER,
-        product:  NAME,
-        resource: MANAGEMENT.USER,
-      }
-    },
   });
 
   virtualType({
@@ -63,6 +58,7 @@ export function init(store) {
     namespaced: false,
     weight:     103,
     icon:       'user',
+    ifCan:      [{ type: MANAGEMENT.USER, verbs: CAN_EDIT }],
     route:      {
       name:   'c-cluster-product-resource',
       params: {
@@ -90,6 +86,7 @@ export function init(store) {
     type:              NORMAN.SPOOFED.GROUP_PRINCIPAL,
     weight:            101,
     ifHaveType:        MANAGEMENT.GLOBAL_ROLE_BINDING,
+    ifHaveVerb:        'POST',
     collectionMethods: [],
     schemas:           [
       {
@@ -165,7 +162,6 @@ export function init(store) {
   // Use labelFor... so lookup succeeds with .'s in path.... and end result is 'trimmed' as per other entries
   mapType(NORMAN.SPOOFED.GROUP_PRINCIPAL, store.getters['type-map/labelFor']({ id: NORMAN.SPOOFED.GROUP_PRINCIPAL }, 2));
   weightType(NORMAN.SPOOFED.GROUP_PRINCIPAL, 101, true);
-  weightType(MANAGEMENT.OIDC_CLIENT, 90, true);
 
   virtualType({
     labelKey:   'auth.roleTemplate',
@@ -175,8 +171,27 @@ export function init(store) {
     weight:     102,
     route:      { name: 'c-cluster-auth-roles' },
     // There are two resource types shown on this page, MANAGEMENT.GLOBAL_ROLE and MANAGEMENT.ROLE_TEMPLATE
-    // If there user can't see ROLE_TEMPLATE, they definitely can't see GLOBAL_ROLE
-    ifHaveType: MANAGEMENT.ROLE_TEMPLATE
+    ifCan:      [
+      { type: MANAGEMENT.ROLE_TEMPLATE, verbs: CAN_EDIT },
+      { type: MANAGEMENT.GLOBAL_ROLE, verbs: CAN_EDIT },
+    ]
+  });
+
+  virtualType({
+    labelKey:     `typeLabel."${ MANAGEMENT.OIDC_CLIENT }"`,
+    name:         OIDC_CLIENTS_VIRTUAL_TYPE,
+    namespaced:   false,
+    weight:       90,
+    ifCan:        [{ type: MANAGEMENT.OIDC_CLIENT, verbs: CAN_EDIT }],
+    navResources: [MANAGEMENT.OIDC_CLIENT],
+    route:        {
+      name:   'c-cluster-product-resource',
+      params: {
+        cluster:  BLANK_CLUSTER,
+        product:  NAME,
+        resource: MANAGEMENT.OIDC_CLIENT,
+      }
+    }
   });
 
   configureType(MANAGEMENT.AUTH_CONFIG, {
@@ -208,7 +223,7 @@ export function init(store) {
     USERS_VIRTUAL_TYPE,
     NORMAN.SPOOFED.GROUP_PRINCIPAL,
     ROLES_VIRTUAL_TYPE,
-    MANAGEMENT.OIDC_CLIENT
+    OIDC_CLIENTS_VIRTUAL_TYPE
   ]);
 
   headers(NORMAN.SPOOFED.GROUP_PRINCIPAL, [
