@@ -311,9 +311,15 @@ export default {
       const cluster = this.clusterId || this.$store.getters['defaultClusterId'];
 
       // TODO plugin routes
-      const entries = this.$store.getters['type-map/activeProducts']?.map((p) => {
+      const entries = this.$store.getters['type-map/activeProducts']?.reduce((acc, p) => {
+        const firstPage = p.menuFromPages ? this.$store.getters['type-map/firstPageRoute'](p.name, cluster) : undefined;
+
+        if (p.menuFromPages && !firstPage) {
+          return acc;
+        }
+
         // Try product-specific index first
-        const to = p.to || {
+        const to = firstPage || p.to || {
           name:   `c-cluster-${ p.name }`,
           params: { cluster }
         };
@@ -339,7 +345,7 @@ export default {
           label = this.$store.getters['i18n/withFallback'](`product.${ p.name }`, null, ucFirst(p.name));
         }
 
-        return {
+        acc.push({
           label,
           icon:              `icon-${ p.icon || 'copy' }`,
           svg:               p.svg,
@@ -350,8 +356,10 @@ export default {
           category:          p.category || 'none',
           to,
           isMultiClusterApp: p.isMultiClusterApp,
-        };
-      });
+        });
+
+        return acc;
+      }, []);
 
       return sortBy(entries, ['weight']);
     },

@@ -70,6 +70,11 @@ export interface TypeMapProduct {
   ifNotHaveType?: string | RegExp;
 
   /**
+   * Only show the product in the top-level menu when at least one of its pages is visible, and link it to the first one
+   */
+  menuFromPages?: boolean;
+
+  /**
    * The vuex store that this product should use by default i.e. 'management'
    */
   inStore?: string;
@@ -252,6 +257,8 @@ export interface TypeMapVirtualType {
   ifHaveType?: string;
   /** Used in conjunction with "ifHaveType", display only if resource type allows this verb (GET, POST, PUT, DELETE) */
   ifHaveVerb?: string;
+  /** Display only if at least one of these is met, each checked as "ifHaveType" and "ifHaveVerb" are */
+  ifHaveAnyOf?: { ifHaveType: string, ifHaveVerb?: string }[];
   /** Display label for the custom page */
   label?: string;
   /** Translation key for the label */

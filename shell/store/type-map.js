@@ -37,7 +37,8 @@
 //   ifHaveType,              -- Show this product only if the given type exists in the store [inStore], This can also be specified as an object { type: TYPE, store: 'management' } if the type isn't in the current [inStore]
 //   ifNotHaveType,           -- Hide this product if the given type exists in the store [inStore] (opposite of ifHaveType)
 //   ifHaveVerb,              -- In combination with ifHaveTYpe, show it only if the type also has this collectionMethod
-//   inStore,                 -- Which store to look at for if* above and the left-nav, defaults to "cluster"
+//   menuFromPages,           -- If true, only show the product in the top-level menu when at least one of its pages (basic types) is visible, and link to the first one
+//   inStore,                -- Which store to look at for if* above and the left-nav, defaults to "cluster"
 //   rootProduct,             -- Optional root (parent) product - if set, used to optimize navigation when product changes stays within root product
 //   inExplorer,              -- Determines if the product is to be scoped to the explorer
 //   public,                  -- If true, show to all users.  If false, only show when the Developer Tools pref is on (default true)
@@ -56,6 +57,9 @@
 //                            -- `navResources` is an optional array of resource types. The nav item stays
 //                               highlighted while on a route for one of those resources. For example, some
 //                               create/edit pages of a type have no nav entry of their own.
+//                            -- `ifHaveType` and `ifHaveVerb` show the item only if the user has the type(s), with that verb.
+//                            -- `ifHaveAnyOf` is an array of `{ ifHaveType, ifHaveVerb }`. The item is only shown if the user
+//                               has at least one of them. For example, a page that edits either of two types.
 //
 // spoofedType(obj)           Create a fake type that can be treated like a normal type
 //
@@ -990,6 +994,33 @@ export const getters = {
   },
 
   /**
+   * The route of the first page in a product's side nav
+   *
+   * @param {string} product product name
+   * @param {string} clusterId cluster for the route
+   * @returns the route, or undefined when the user can't see any of the product's pages
+   */
+  firstPageRoute(state, getters) {
+    return (product, clusterId) => {
+      const types = getters.allTypes(product, [TYPE_MODES.BASIC])[TYPE_MODES.BASIC] || {};
+      const pending = [...getters.getTree(product, TYPE_MODES.BASIC, types, clusterId)];
+
+      // Depth first, in the order the side nav shows them
+      while (pending.length) {
+        const entry = pending.shift();
+
+        if (entry.route) {
+          return entry.route;
+        }
+
+        pending.unshift(...(entry.children || []));
+      }
+
+      return undefined;
+    };
+  },
+
+  /**
    * Given many things, create a list of menu items per schema given the mode
    */
   allTypes(state, getters, rootState, rootGetters) {
@@ -1101,32 +1132,12 @@ export const getters = {
             continue;
           }
 
-          if ( item.ifHaveType ) {
-            const ifHaveTypeArray = Array.isArray(item.ifHaveType) ? item.ifHaveType : [item.ifHaveType];
-            let satisfiesIfHave = true;
+          if ( item.ifHaveType && !ifHaveTypes(rootGetters, module, schemas, item.ifHaveType, item.ifHaveVerb) ) {
+            continue;
+          }
 
-            // Support an array of required types that the user must have access to
-            for (let i = 0; i < ifHaveTypeArray.length; i++) {
-              const ifHaveType = ifHaveTypeArray[i];
-              const targetedSchemas = typeof ifHaveType === 'string' ? schemas : rootGetters[`${ ifHaveType.store }/all`](SCHEMA);
-              const type = typeof ifHaveType === 'string' ? ifHaveType : ifHaveType?.type;
-
-              const haveIds = filterBy(targetedSchemas, 'id', normalizeType(type)).map((s) => s.id);
-
-              if (!haveIds.length) {
-                satisfiesIfHave = false;
-                break;
-              }
-
-              if (item.ifHaveVerb && !ifHaveVerb(rootGetters, module, item.ifHaveVerb, haveIds)) {
-                satisfiesIfHave = false;
-                break;
-              }
-            }
-
-            if (!satisfiesIfHave) {
-              continue;
-            }
+          if ( item.ifHaveAnyOf && !item.ifHaveAnyOf.some((opt) => ifHaveTypes(rootGetters, module, schemas, opt.ifHaveType, opt.ifHaveVerb)) ) {
+            continue;
           }
 
           if ( item.ifHaveSubTypes ) {
@@ -2122,6 +2133,38 @@ function isV1Istio(getters) {
   const cluster = getters['currentCluster'];
 
   return !!cluster?.status?.istioEnabled;
+}
+
+/**
+ * Whether the user has every type in `ifHaveType`, each with `verb` when given
+ *
+ * @param {*} rootGetters store root getters
+ * @param {string} module store the schemas come from
+ * @param {*[]} schemas schemas in `module`
+ * @param {string | {type: string, store: string} | Array<string | {type: string, store: string}>} ifHaveType type(s) the user must have. An object looks for the type in another store
+ * @param {string} [verb] verb each type must have
+ * @returns {boolean} true if the user has every type (and verb)
+ */
+function ifHaveTypes(rootGetters, module, schemas, ifHaveType, verb) {
+  const ifHaveTypeArray = Array.isArray(ifHaveType) ? ifHaveType : [ifHaveType];
+
+  // Support an array of required types that the user must have access to
+  for (const typeOrObj of ifHaveTypeArray) {
+    const targetedSchemas = typeof typeOrObj === 'string' ? schemas : rootGetters[`${ typeOrObj.store }/all`](SCHEMA);
+    const type = typeof typeOrObj === 'string' ? typeOrObj : typeOrObj?.type;
+
+    const haveIds = filterBy(targetedSchemas, 'id', normalizeType(type)).map((s) => s.id);
+
+    if (!haveIds.length) {
+      return false;
+    }
+
+    if (verb && !ifHaveVerb(rootGetters, module, verb, haveIds)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function ifHaveVerb(rootGetters, module, verb, haveIds) {
